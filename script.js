@@ -21,8 +21,24 @@ const quiz=[{q:"Trong hiện tượng nhật thực, thiên thể nào nằm gi�
 let current=0,quizIndex=0,score=0,answered=false;
 const $=id=>document.getElementById(id);
 const pad=n=>String(n+1).padStart(2,"0");
+function mountMotionModel(){
+ const host=document.querySelector(".visual > div");if(!host||![2,3,6,10,11].includes(current))return;
+ const mode=current===2?"system":current===3?"solar":current===6?"lunar":"tide";
+ const title=mode==="system"?"HỆ THIÊN THỂ ĐANG CHUYỂN ĐỘNG":mode==="solar"?"MÔ PHỎNG NHẬT THỰC":mode==="lunar"?"MÔ PHỎNG NGUYỆT THỰC":"MÔ HÌNH LỰC HẤP DẪN & THỦY TRIỀU";
+ const description=mode==="system"?"Quan sát Trái Đất quay quanh Mặt Trời và Mặt Trăng quay quanh Trái Đất.":mode==="solar"?"Kéo thanh trượt để thay đổi vị trí Mặt Trăng trên đường quan sát.":mode==="lunar"?"Điều chỉnh vị trí Mặt Trăng khi đi qua vùng bóng của Trái Đất.":"Mặt Trăng chuyển động quanh Trái Đất; vùng nước triều phình theo trục hướng về Mặt Trăng.";
+ let scene="";
+ if(mode==="system")scene='<div class="model-stage system-stage"><div class="sun-core"></div><div class="earth-orbit"><div class="earth-core"><span class="earth-moon-orbit"><i class="moon-core"></i></span></div></div><span class="model-caption sun-caption">MẶT TRỜI</span><span class="model-caption earth-caption">TRÁI ĐẤT</span><span class="model-caption moon-caption">MẶT TRĂNG</span></div>';
+ else if(mode==="solar"||mode==="lunar")scene='<div class="model-stage eclipse-stage '+(mode==="solar"?"solar-stage":"lunar-stage")+'"><div class="model-sun"></div><div class="shadow-cone"></div><div class="model-earth"></div><div class="eclipse-moon"></div><span class="model-caption cap-sun">MẶT TRỜI</span><span class="model-caption cap-earth">TRÁI ĐẤT</span><span class="model-caption cap-moon">MẶT TRĂNG</span></div>';
+ else scene='<div class="model-stage tide-stage"><div class="tide-orbit-ring"></div><div class="tide-earth-model"><span class="tide-bulge"></span></div><div class="tide-moon-model"></div><span class="model-caption cap-earth">TRÁI ĐẤT</span><span class="model-caption cap-moon">MẶT TRĂNG</span></div>';
+ const block=document.createElement("section");block.className="motion-lab";block.innerHTML='<div class="motion-head"><span>'+title+'</span><span class="motion-live"><i></i> LIVE MODEL</span></div>'+scene+'<p class="motion-description">'+description+'</p><div class="motion-controls"><button type="button" class="motion-play" data-model-play>Ⅱ TẠM DỪNG</button><input type="range" min="0" max="100" value="'+(mode==="lunar"?78:50)+'" aria-label="Điều chỉnh vị trí thiên thể" data-model-range><output data-model-value>50%</output></div>';
+ host.appendChild(block);
+ const range=block.querySelector("[data-model-range]"),stage=block.querySelector(".model-stage"),output=block.querySelector("[data-model-value]");
+ const update=()=>{const v=+range.value;output.value=v+"%";stage.style.setProperty("--phase",v+"%");const moon=stage.querySelector(".eclipse-moon");if(moon)moon.style.left=v+"%";if(mode==="tide")stage.style.setProperty("--bulge",(.65+v/180).toFixed(2));};
+ range.addEventListener("input",update);update();
+ block.querySelector("[data-model-play]").addEventListener("click",e=>{stage.classList.toggle("paused");e.currentTarget.textContent=stage.classList.contains("paused")?"▶ TIẾP TỤC":"Ⅱ TẠM DỪNG";});
+}
 function render(){
- const s=slides[current];$("slideWrap").innerHTML=`<article class="slide ${s.visual.includes("hero-orbit")?"single":""}"><div class="slide-copy"><div class="eyebrow">${s.chapter} <span style="opacity:.5">/</span> ${pad(current)}</div><h1>${s.title}</h1><p class="lead">${s.lead}</p>${s.tags?'<div class="tag-row">'+s.tags.map(t=>'<span class="tag">'+t+'</span>').join("")+'</div>':""}</div><div class="visual"><div style="width:100%">${s.visual}</div></div></article>`;
+ const s=slides[current];$("slideWrap").innerHTML=`<article class="slide ${s.visual.includes("hero-orbit")?"single":""}"><div class="slide-copy"><div class="eyebrow">${s.chapter} <span style="opacity:.5">/</span> ${pad(current)}</div><h1>${s.title}</h1><p class="lead">${s.lead}</p>${s.tags?'<div class="tag-row">'+s.tags.map(t=>'<span class="tag">'+t+'</span>').join("")+'</div>':""}</div><div class="visual"><div style="width:100%">${s.visual}</div></div></article>`;mountMotionModel();
  $("currentNum").textContent=pad(current);$("totalNum").textContent=String(slides.length).padStart(2,"0");$("chapterLabel").textContent=s.chapter;$("progressFill").style.width=((current+1)/slides.length*100)+"%";
  $("prevBtn").disabled=current===0;$("prevBtn").style.opacity=current===0?".35":"1";$("nextBtn").innerHTML=current===slides.length-1?"XEM LẠI ↻":"TIẾP THEO <span>→</span>";
  document.querySelectorAll(".dot").forEach((d,i)=>d.classList.toggle("active",i===current));
