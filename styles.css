@@ -117,3 +117,25 @@ body{background:radial-gradient(ellipse at 82% 8%,rgba(87,112,108,.14),transpare
  .visual-card{border-radius:7px}
  .controls{background:#111d25}
 }
+
+
+/* Correct orbital path for the Moon in eclipse and tide models */
+.eclipse-stage,.tide-stage{overflow:hidden}
+.moon-orbit-path{
+ position:absolute;left:50%;top:50%;width:164px;height:86px;
+ border:1px dashed rgba(214,195,151,.42);border-radius:50%;
+ transform:translate(-50%,-50%);z-index:1;pointer-events:none;
+}
+.eclipse-stage .model-earth{left:50%;top:50%;transform:translate(-50%,-50%)}
+.eclipse-stage .eclipse-moon{
+ left:calc(50% - 82px);top:50%;transform:translate(-50%,-50%);
+ transition:left .12s ease,top .12s ease;
+}
+.eclipse-stage .cap-earth{left:calc(50% - 20px);top:calc(50% + 29px)}
+.eclipse-stage .cap-moon{left:calc(50% - 82px);top:calc(50% - 49px);transform:translateX(-50%)}
+.tide-moon-model{
+ left:calc(50% + 82px);top:50%;transform:translate(-50%,-50%);
+ animation:none;transition:left .12s ease,top .12s ease;
+}
+.tide-stage .cap-moon{left:calc(50% + 82px);top:calc(50% - 34px);transform:translateX(-50%)}
+.motion-controls output{min-width:36px}
