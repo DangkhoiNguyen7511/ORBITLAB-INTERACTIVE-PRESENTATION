@@ -39,28 +39,115 @@ function mountMotionModel(){
  block.querySelector("[data-model-play]").addEventListener("click",e=>{stage.classList.toggle("paused");e.currentTarget.textContent=stage.classList.contains("paused")?"▶ TIẾP TỤC":"Ⅱ TẠM DỪNG";});
 }
 function render(){
- const s=slides[current];$("slideWrap").innerHTML=`<article class="slide ${s.visual.includes("hero-orbit")?"single":""}"><div class="slide-copy"><div class="eyebrow">${s.chapter} <span style="opacity:.5">/</span> ${pad(current)}</div><h1>${s.title}</h1><p class="lead">${s.lead}</p>${s.tags?'<div class="tag-row">'+s.tags.map(t=>'<span class="tag">'+t+'</span>').join("")+'</div>':""}</div><div class="visual"><div style="width:100%">${s.visual}</div></div></article>`;mountMotionModel();
- $("currentNum").textContent=pad(current);$("totalNum").textContent=String(slides.length).padStart(2,"0");$("chapterLabel").textContent=s.chapter;$("progressFill").style.width=((current+1)/slides.length*100)+"%";
- $("prevBtn").disabled=current===0;$("prevBtn").style.opacity=current===0?".35":"1";$("nextBtn").innerHTML=current===slides.length-1?"XEM LẠI ↻":"TIẾP THEO <span>→</span>";
+ const s=slides[current];
+ $("slideWrap").innerHTML='<article class="slide '+(s.visual.includes("hero-orbit")?"single":"")+'"><div class="slide-copy"><div class="eyebrow">'+s.chapter+' <span style="opacity:.5">/</span> '+pad(current)+'</div><h1>'+s.title+'</h1><p class="lead">'+s.lead+'</p>'+(s.tags?'<div class="tag-row">'+s.tags.map(t=>'<span class="tag">'+t+'</span>').join("")+'</div>':"")+'</div><div class="visual"><div style="width:100%">'+s.visual+'</div></div></article>';
+ mountMotionModel();
+ $("currentNum").textContent=pad(current);
+ $("totalNum").textContent=String(slides.length).padStart(2,"0");
+ $("chapterLabel").textContent=s.chapter;
+ $("progressFill").style.width=((current+1)/slides.length*100)+"%";
+ $("prevBtn").disabled=current===0;
+ $("prevBtn").style.opacity=current===0?".35":"1";
+ $("nextBtn").innerHTML=current===slides.length-1?"XEM LẠI ↻":'TIẾP THEO <span>→</span>';
  document.querySelectorAll(".dot").forEach((d,i)=>d.classList.toggle("active",i===current));
  document.querySelectorAll(".overview-item").forEach((d,i)=>d.classList.toggle("selected",i===current));
- if(current===12)setupTide();if(current===15)setupQuiz();
+ if(current===12)setupTide();
+ if(current===15)setupQuiz();
 }
-function go(n){current=Math.max(0,Math.min(slides.length-1,n));render()}
+function go(n){
+ const next=Math.max(0,Math.min(slides.length-1,Number(n)||0));
+ if(next===current)return;
+ current=next;
+ render();
+}
 function buildNav(){
- $("dots").innerHTML=slides.map((_,i)=>`<button class="dot ${i===0?"active":""}" aria-label="Đến slide ${i+1}" data-slide="${i}"></button>`).join("");
- $("overviewGrid").innerHTML=slides.map((s,i)=>`<button class="overview-item ${i===0?"selected":""}" data-slide="${i}"><span>${pad(i)} · ${s.chapter}</span><strong>${s.title.replace(/<[^>]*>/g," ").replace(/\s+/g," ")}</strong></button>`).join("");
+ $("dots").innerHTML=slides.map((_,i)=>'<button type="button" class="dot '+(i===0?"active":"")+'" aria-label="Đến slide '+(i+1)+'" data-slide="'+i+'"></button>').join("");
+ $("overviewGrid").innerHTML=slides.map((s,i)=>'<button type="button" class="overview-item '+(i===0?"selected":"")+'" data-slide="'+i+'"><span>'+pad(i)+' · '+s.chapter+'</span><strong>'+s.title.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim()+'</strong></button>').join("");
 }
-function setupTide(){const r=$("tideRange");if(!r)return;const update=()=>{const v=+r.value;$("tideValue").textContent=v<34?"Biên độ nhỏ":v>67?"Biên độ lớn":"Biên độ trung bình";$("waterline").style.height=(25+v*.42)+"%"};r.addEventListener("input",update);update()}
-function setupQuiz(){document.querySelectorAll(".quiz-next").forEach(b=>b.remove());const q=quiz[quizIndex];if(!q)return;$("quizQuestion").textContent=q.q;$("quizOptions").innerHTML=q.a.map((a,i)=>`<button class="quiz-option" data-answer="${i}">${String.fromCharCode(65+i)}. ${a}</button>`).join("");$("quizFeedback").textContent=answered?"Bạn đã hoàn thành câu hỏi này.":"";$("quizScore").textContent="Điểm: "+score+" / 3"}
+function setupTide(){
+ const r=$("tideRange");
+ if(!r||r.dataset.ready==="1")return;
+ r.dataset.ready="1";
+ const update=()=>{
+  const v=+r.value;
+  $("tideValue").textContent=v<34?"Biên độ nhỏ":v>67?"Biên độ lớn":"Biên độ trung bình";
+  $("waterline").style.height=(25+v*.42)+"%";
+ };
+ r.addEventListener("input",update);update();
+}
+function setupQuiz(){
+ document.querySelectorAll(".quiz-next").forEach(b=>b.remove());
+ const q=quiz[quizIndex];if(!q)return;
+ $("quizQuestion").textContent=q.q;
+ $("quizOptions").innerHTML=q.a.map((a,i)=>'<button type="button" class="quiz-option" data-answer="'+i+'">'+String.fromCharCode(65+i)+". "+a+"</button>").join("");
+ $("quizFeedback").textContent="";
+ $("quizScore").textContent="Điểm: "+score+" / 3";
+}
 document.addEventListener("click",e=>{
- const slideBtn=e.target.closest("[data-slide]");if(slideBtn){go(+slideBtn.dataset.slide);$("overview").classList.remove("open");return}
- const ans=e.target.closest("[data-answer]");if(ans&&!answered){answered=true;const chosen=+ans.dataset.answer,q=quiz[quizIndex];if(chosen===q.correct){score++;ans.classList.add("correct");$("quizFeedback").textContent="Chính xác! "+q.why}else{ans.classList.add("wrong");$("quizOptions").querySelectorAll(".quiz-option")[q.correct].classList.add("correct");$("quizFeedback").textContent="Chưa chính xác. "+q.why}const b=document.createElement("button");b.className="cta quiz-next";b.textContent=quizIndex===2?"XEM KẾT QUẢ":"CÂU TIẾP THEO →";b.onclick=()=>{if(quizIndex<2){quizIndex++;answered=false;setupQuiz()}else{$("quizQuestion").textContent="Bạn hoàn thành thử thách!";$("quizOptions").innerHTML="";$("quizFeedback").textContent="Kết quả: "+score+"/3 câu đúng. "+(score===3?"Xuất sắc!":"Hãy ôn lại các kiến thức vừa khám phá nhé.");b.remove()}};$("quizOptions").after(b);$("quizScore").textContent="Điểm: "+score+" / 3"}
+ const slideBtn=e.target.closest("[data-slide]");
+ if(slideBtn){
+  go(Number(slideBtn.dataset.slide));
+  $("overview").classList.remove("open");
+  $("overview").setAttribute("aria-hidden","true");
+  return;
+ }
+ const ans=e.target.closest("[data-answer]");
+ if(!ans||answered)return;
+ answered=true;
+ const q=quiz[quizIndex],chosen=Number(ans.dataset.answer);
+ if(chosen===q.correct){
+  score++;ans.classList.add("correct");$("quizFeedback").textContent="Chính xác! "+q.why;
+ }else{
+  ans.classList.add("wrong");
+  $("quizOptions").querySelectorAll(".quiz-option")[q.correct]?.classList.add("correct");
+  $("quizFeedback").textContent="Chưa chính xác. "+q.why;
+ }
+ $("quizScore").textContent="Điểm: "+score+" / 3";
+ const b=document.createElement("button");
+ b.type="button";b.className="cta quiz-next";
+ b.textContent=quizIndex===2?"XEM KẾT QUẢ":"CÂU TIẾP THEO →";
+ b.addEventListener("click",()=>{
+  if(quizIndex<2){quizIndex++;answered=false;setupQuiz();}
+  else{
+   $("quizQuestion").textContent="Bạn hoàn thành thử thách!";
+   $("quizOptions").innerHTML="";
+   $("quizFeedback").textContent="Kết quả: "+score+"/3 câu đúng. "+(score===3?"Xuất sắc!":"Hãy ôn lại các kiến thức vừa khám phá nhé.");
+   b.remove();
+  }
+ });
+ $("quizOptions").after(b);
 });
-$("prevBtn").addEventListener("click",()=>go(current-1));$("nextBtn").addEventListener("click",()=>{if(current===slides.length-1){quizIndex=0;score=0;answered=false;go(0)}else go(current+1)});
-$("overviewBtn").addEventListener("click",()=>$("overview").classList.add("open"));$("closeOverview").addEventListener("click",()=>$("overview").classList.remove("open"));
-$("overview").addEventListener("click",e=>{if(e.target.id==="overview")$("overview").classList.remove("open")});
-$("fullscreenBtn").addEventListener("click",()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.()});
-document.addEventListener("keydown",e=>{if(["ArrowRight","PageDown"," "].includes(e.key)){e.preventDefault();go(current+1)}if(["ArrowLeft","PageUp"].includes(e.key)){e.preventDefault();go(current-1)}if(e.key==="Escape")$("overview").classList.remove("open");if(e.key.toLowerCase()==="o")$("overview").classList.toggle("open")});
-let touchX=0;document.addEventListener("touchstart",e=>touchX=e.changedTouches[0].screenX,{passive:true});document.addEventListener("touchend",e=>{const dx=e.changedTouches[0].screenX-touchX;if(Math.abs(dx)>65)go(current+(dx<0?1:-1))},{passive:true});
-buildNav();render();
+$("prevBtn").addEventListener("click",()=>go(current-1));
+$("nextBtn").addEventListener("click",()=>{
+ if(current===slides.length-1){quizIndex=0;score=0;answered=false;go(0);}
+ else go(current+1);
+});
+$("overviewBtn").addEventListener("click",()=>{$("overview").classList.add("open");$("overview").setAttribute("aria-hidden","false");});
+$("closeOverview").addEventListener("click",()=>{$("overview").classList.remove("open");$("overview").setAttribute("aria-hidden","true");});
+$("overview").addEventListener("click",e=>{
+ if(e.target.id==="overview"){$("overview").classList.remove("open");$("overview").setAttribute("aria-hidden","true");}
+});
+$("fullscreenBtn").addEventListener("click",()=>{
+ if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();
+ else document.exitFullscreen?.();
+});
+document.addEventListener("keydown",e=>{
+ const target=e.target;
+ if(target&&(/INPUT|TEXTAREA|BUTTON|SELECT/.test(target.tagName)))return;
+ if(["ArrowRight","PageDown"," "].includes(e.key)){e.preventDefault();go(current+1);}
+ if(["ArrowLeft","PageUp"].includes(e.key)){e.preventDefault();go(current-1);}
+ if(e.key.toLowerCase()==="o"){$("overview").classList.toggle("open");$("overview").setAttribute("aria-hidden",String(!$("overview").classList.contains("open")));}
+ if(e.key==="Escape"){$("overview").classList.remove("open");$("overview").setAttribute("aria-hidden","true");}
+});
+let touchX=0;
+document.addEventListener("touchstart",e=>{touchX=e.changedTouches[0].screenX;},{passive:true});
+document.addEventListener("touchend",e=>{
+ const dx=e.changedTouches[0].screenX-touchX;
+ if(Math.abs(dx)>65)go(current+(dx<0?1:-1));
+},{passive:true});
+window.addEventListener("error",e=>{
+ const toast=$("toast");
+ if(toast){toast.textContent="Đã xảy ra lỗi khi tải nội dung. Hãy tải lại trang.";toast.classList.add("show");}
+});
+buildNav();
+render();
